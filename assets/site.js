@@ -871,7 +871,7 @@
         };
         /* past gigs: proof of where I play, so they live at the end of "Where I've Played" (#gigs), behind a button,
            as plain names without links. Grouped per year (newest year first, each year in date order), each year a short list that lines up with
-           the three columns above (two on tablets, one on phones), read top to bottom. They show even when no
+           the three columns above (two on tablets, one on phones), read left to right, row by row. They show even when no
            upcoming gig is public. */
         var gigsWrap = document.querySelector('#gigs .d-where-div');
         if (past.length && gigsWrap) {
@@ -894,7 +894,7 @@
             years.map(function (yr, i) {
               prevYear = yr.y; /* the chosen year says it, so no year under the month */
               return '<ul class="up-list up-past rg-list" id="rg-list-' + yr.y + '" aria-label="' + yr.y + '"' + (i ? ' hidden' : '') +
-                ' style="--rows2:' + Math.ceil(yr.gigs.length / 2) + ';--rows3:' + Math.ceil(yr.gigs.length / 3) + '">' +
+                '>' +
                 yr.gigs.map(function (g) { g._past = true; return row(g); }).join('') + '</ul>';
             }).join('');
           var yearBtns = panel.querySelectorAll('.rg-year-btn');
