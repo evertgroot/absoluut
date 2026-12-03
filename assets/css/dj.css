@@ -498,11 +498,9 @@ a.up-row:hover .up-event,a.up-row:focus-visible .up-event{color:var(--c-red)}
 .rg .up-yr{color:var(--c-blush)}
 /* the group's top rule already opens the list, so rows only carry a line underneath */
 #gigs .rg-list > li .up-row{border-top-width:0}
+/* wider screens read across: row 1 holds the three newest gigs, row 2 the next three, and so on (two per row on tablets) */
 @media (min-width:1001px){
-  .rg-list{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column;grid-template-rows:repeat(var(--rows3,5),auto)}
-}
-@media (min-width:761px) and (max-width:1000px){
-  .rg-list{grid-auto-flow:column;grid-template-rows:repeat(var(--rows2,7),auto)}
+  .rg-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* a past gig without a known place keeps the empty second line, so the row height stays even */
 .up-past .up-where:empty::before{content:"\a0"}
