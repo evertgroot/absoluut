@@ -61,7 +61,8 @@ def main():
     if raw and not gigs:
         warn("None of the feed's gigs could be read; keeping the last copy.")
     with open(OUT, "w", encoding="utf-8") as f:
-        f.write("[\n" + ",\n".join("  " + json.dumps(g, ensure_ascii=False) for g in gigs) + "\n]\n")
+        rows = ",\n".join("  " + json.dumps(g, ensure_ascii=False) for g in gigs)
+        f.write("[\n" + (rows + "\n" if rows else "") + "]\n")
     print(f"{len(gigs)} gigs from Bizvert.")
 
 
