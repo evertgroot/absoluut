@@ -1,0 +1,41 @@
+name: Update gigs from Bizvert
+
+# Every hour: copy the gigs Evert marked "Op website" in Bizvert into assets/bizvert-gigs.json.
+# The DJ page shows them next to assets/gigs.json (the older gigs and anything added by hand).
+
+on:
+  schedule:
+    - cron: "40 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update-gigs:
+    runs-on: ubuntu-latest
+    env:
+      BIZVERT_GIGS_URL: "https://script.google.com/macros/s/AKfycbwVtmfwi5dM6z6KcxjRQMjxwxvQgZMhT_EecikIzMYrHsD9PaH7HHTMIklfQUpE62Fq/exec?action=gigs"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Read the Bizvert gig feed
+        run: python scripts/update_bizvert_gigs.py
+      - name: Save an updated gig list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- assets/bizvert-gigs.json; then
+            echo "The gig list is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/bizvert-gigs.json
+          git commit -m "Update gigs from Bizvert"
+          git push
+          # a push from an Action doesn't always start a Pages build
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

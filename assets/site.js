@@ -819,8 +819,55 @@
     }[lang] || {};
     var upLoc = { en: 'en-US', nl: 'nl-NL', it: 'it-IT' }[lang] || 'en-US'; /* English dates in American style: Thu, Oct 29 */
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    fetch('/assets/gigs.json', { cache: 'no-store' })
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+    /* Gigs come from two files: gigs.json (older gigs and anything added by hand) and bizvert-gigs.json (the gigs
+       Evert marked "Op website" in Bizvert, copied every hour by .github/workflows/update-bizvert-gigs.yml).
+       A Bizvert gig on the same date as a gigs.json gig with the same name (or both private) replaces it, keeping its
+       hand-made extras (logo, note). A gig without a logo gets one from gig-logos.json by organiser, then by event
+       name. If the Bizvert file or the logo list can't be read, the page shows gigs.json alone. */
+    var getJSON = function (u, alt) {
+      return fetch(u, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .catch(function () { return alt; });
+    };
+    Promise.all([getJSON('/assets/gigs.json', null), getJSON('/assets/bizvert-gigs.json', []), getJSON('/assets/gig-logos.json', {})])
+      .then(function (res) {
+        if (!res[0] && !(res[1] && res[1].length)) return Promise.reject();
+        var hand = res[0] || [], feed = Array.isArray(res[1]) ? res[1] : [], logoMap = {};
+        Object.keys(res[2] || {}).forEach(function (k) { logoMap[k.trim().toLowerCase()] = res[2][k]; });
+        var key = function (t) { return String(t || '').trim().toLowerCase(); };
+        var orgName = function (g) { return g.organizer && typeof g.organizer === 'object' ? g.organizer.name : g.organizer; };
+        var same = function (h, f) {
+          if (!h || h.date !== f.date) return false;
+          if (f.private || h.private) return !!(f.private && h.private);
+          return key(h.event) === key(f.event) || (!!orgName(f) && key(h.event) === key(orgName(f)));
+        };
+        var gigs = hand.slice();
+        feed.forEach(function (f) {
+          if (!f || !f.date) return;
+          var g = { date: f.date, city: f.city || '' };
+          if (f.private) g.private = f.private === 'wedding' ? 'wedding' : 'event';
+          else { g.event = f.event; g.venue = f.venue || ''; if (f.url) g.url = f.url; if (f.organizer) g.organizer = { name: f.organizer, url: f.url }; }
+          var i = -1;
+          gigs.forEach(function (h, j) { if (i < 0 && same(h, f)) i = j; });
+          if (i >= 0) {
+            var h = gigs[i], m = {};
+            Object.keys(h).forEach(function (k) { m[k] = h[k]; });
+            Object.keys(g).forEach(function (k) { m[k] = g[k]; });
+            if (h.organizer && typeof h.organizer === 'object') m.organizer = h.organizer; /* a hand-made organiser link wins */
+            m.show = true;
+            gigs[i] = m;
+          } else {
+            g.show = true;
+            gigs.push(g);
+          }
+        });
+        gigs.forEach(function (g) {
+          if (!g || g.logo || g.logos || g.private) return;
+          var l = logoMap[key(orgName(g))] || logoMap[key(g.event)];
+          if (!l) return;
+          ['logo', 'logos', 'logoHeight', 'logoRatio', 'logoName'].forEach(function (k) { if (l[k] !== undefined) g[k] = l[k]; });
+        });
+        return gigs;
+      })
       .then(function (gigs) {
         var now = new Date();
         var list = (gigs || []).filter(function (g) {

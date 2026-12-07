@@ -1,0 +1,15 @@
+{
+  "_about": "Logos for the gig list, by organiser or event name (case doesn't matter). A gig from Bizvert gets the logo of its organiser, else of its event. To add one: trim the logo, make it white, save it under /assets/img/ and add a line here. h = height in px, r = width / height.",
+  "BOPS": { "logo": "/assets/img/bops-brand-logo-white.png" },
+  "Squillo": { "logo": "/assets/img/squillo-logo-white.png?v=2", "logoHeight": 36, "logoRatio": 2.87 },
+  "FANTASTICO": { "logo": "/assets/img/fantastico-logo.svg?v=2", "logoHeight": 20, "logoRatio": 9.18 },
+  "Even Numbers": { "logo": "/assets/img/even-numbers-logo-white.png", "logoHeight": 40, "logoRatio": 2.28 },
+  "Even Numbers Singles Social": { "logo": "/assets/img/even-numbers-logo-white.png", "logoHeight": 40, "logoRatio": 2.28 },
+  "GLORIA": { "logo": "/assets/img/gloria-logo.svg", "logoHeight": 34, "logoRatio": 4.79 },
+  "Gloria Night Firenze": { "logo": "/assets/img/gloria-logo.svg", "logoHeight": 34, "logoRatio": 4.79 },
+  "Beyond Darklands": { "logo": "/assets/img/beyond-darklands-logo-white.svg", "logoHeight": 40, "logoRatio": 2.2 },
+  "Darklands": { "logo": "/assets/img/beyond-darklands-logo-white.svg", "logoHeight": 40, "logoRatio": 2.2 },
+  "Tropikali Festival": { "logo": "/assets/img/tropikali-logo.svg", "logoHeight": 28, "logoRatio": 3.93 },
+  "Tropikali": { "logo": "/assets/img/tropikali-logo.svg", "logoHeight": 28, "logoRatio": 3.93 },
+  "FERRY": { "logos": [{ "src": "/assets/img/logos/ferry.svg", "h": 22, "r": 3.04 }] }
+}
