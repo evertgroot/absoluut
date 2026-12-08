@@ -4,7 +4,7 @@ The personal website of Evert Groot (content strategist, creator, DJ as Absoluut
 
 ## Talking to Evert
 
-Evert is not technical and speaks Dutch. Explain changes in plain Dutch, without git jargon ("ik heb een voorstel klaargezet" instead of "I opened a PR").
+Evert is not technical. Explain changes in plain English, without git jargon ("I've set up a proposal" instead of "I opened a PR").
 
 ## Workflow: branch, review, then live
 
