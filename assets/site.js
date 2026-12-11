@@ -800,8 +800,8 @@
   }
 
   /* 2b. DJ page: upcoming gigs from /assets/gigs.json.
-     Each gig: { date: "YYYY-MM-DD", event, venue, city, url, show, logo, note, private }. Past gigs appear under
-     the "Past events" button, newest first; a private gig shows "Private Wedding/Event" instead of a name, and no link. A gig with "show": false stays hidden
+     Each gig: { date: "YYYY-MM-DD", event, venue, city, url, show, logo, note, private }. Only upcoming gigs show
+     (past gigs live in Gigvert); a private gig shows "Private Wedding/Event" instead of a name, and no link. A gig with "show": false stays hidden
      until it is switched on; add ?gigs=preview to the URL to see hidden gigs too. A gig counts as upcoming
      until 06:00 the next morning, so a late set doesn't disappear at midnight. */
   var upSec = document.getElementById('upcoming');
@@ -809,9 +809,9 @@
   if (upSec && upList) {
     var preview = /[?&]gigs=preview\b/.test(location.search);
     var T = {
-      en: { recent: 'Gigs by Year', priv: { wedding: 'Wedding', event: 'Private Event' }, next: 'Next Up', more: 'More Dates', all: 'All Upcoming Dates', info: 'Tickets & Info', nt: 'opens in a new tab', preview: 'Preview: Hidden Gigs Are Shown' },
-      nl: { recent: 'Gigs per jaar', priv: { wedding: 'Bruiloft', event: 'Besloten event' }, next: 'Volgende gig', more: 'Meer data', all: 'Alle aankomende data', info: 'Tickets & info', nt: 'opent in een nieuw tabblad', preview: 'Voorbeeld: verborgen gigs worden getoond' },
-      it: { recent: 'Date per anno', priv: { wedding: 'Matrimonio', event: 'Evento privato' }, next: 'Prossima data', more: 'Altre date', all: 'Tutte le prossime date', info: 'Biglietti e info', nt: 'si apre in una nuova scheda', preview: 'Anteprima: vengono mostrate le date nascoste' }
+      en: { priv: { wedding: 'Wedding', event: 'Private Event' }, next: 'Next Up', more: 'More Dates', all: 'All Upcoming Dates', info: 'Tickets & Info', nt: 'opens in a new tab', preview: 'Preview: Hidden Gigs Are Shown' },
+      nl: { priv: { wedding: 'Bruiloft', event: 'Besloten event' }, next: 'Volgende gig', more: 'Meer data', all: 'Alle aankomende data', info: 'Tickets & info', nt: 'opent in een nieuw tabblad', preview: 'Voorbeeld: verborgen gigs worden getoond' },
+      it: { priv: { wedding: 'Matrimonio', event: 'Evento privato' }, next: 'Prossima data', more: 'Altre date', all: 'Tutte le prossime date', info: 'Biglietti e info', nt: 'si apre in una nuova scheda', preview: 'Anteprima: vengono mostrate le date nascoste' }
     }[lang] || null;
     var CITY = {
       nl: { Milan: 'Milaan', Antwerp: 'Antwerpen', Rome: 'Rome', 'The Hague': 'Den Haag', Brussels: 'Brussel', Florence: 'Florence' },
@@ -875,16 +875,6 @@
           var q = g.date.split('-').map(Number);
           return new Date(q[0], q[1] - 1, q[2] + 1, 6) > now;
         }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
-        var past = (gigs || []).filter(function (g) {
-          if (!g || !g.date || (g.show === false && !preview)) return false;
-          var q = g.date.split('-').map(Number);
-          return new Date(q[0], q[1] - 1, q[2] + 1, 6) <= now;
-        }).sort(function (a, b) { /* newest year first; earlier years January to December, the current year newest first */
-          var ya = a.date.slice(0, 4), yb = b.date.slice(0, 4);
-          if (ya !== yb) return ya < yb ? 1 : -1;
-          var asc = a.date < b.date ? -1 : 1;
-          return ya === String(now.getFullYear()) ? -asc : asc;
-        });
         if (!T) return;
         var thisYear = now.getFullYear();
         var prevYear = String(thisYear);
@@ -899,12 +889,11 @@
           var note = g.note ? (typeof g.note === 'string' ? g.note : (g.note[lang] || g.note.en)) : '';
           var where = (g.noteFirst ? [note, g.venue, city] : [g.venue, note, city]).filter(Boolean).join(' · '); /* noteFirst: the note leads, e.g. "Singles Social · Artefact · Milan" */
           var name = g.private ? (T.priv[g.private] || T.priv.event) : g.event;
-          /* upcoming gigs show the logo; once a gig is past it falls back to its name in plain text */
-          var logos = g._past ? [] : g.logos || (g.logo ? [{ src: g.logo, h: g.logoHeight, r: g.logoRatio }] : []);
+          var logos = g.logos || (g.logo ? [{ src: g.logo, h: g.logoHeight, r: g.logoRatio }] : []);
           var inner = '<time class="up-date" datetime="' + esc(g.date) + '"><span class="up-wd">' + esc(wd) + '</span><span class="up-day">' + q[2] +
             '</span><span class="up-mo">' + esc(mo) + yr + '</span></time><span class="up-what"><span class="up-event">' + (logos.length && !g.private ? '<span class="up-logos" role="img" aria-label="' + esc(g.event) + '">' + logos.map(function (l) { return '<span class="up-logo' + (l.color ? ' is-color' : '') + '" style="--logo:url(\'' + esc(l.src) + '\');height:' + Number(l.h || 20) + 'px;aspect-ratio:' + Number(l.r || 5.56) + '"></span>'; }).join('<span class="up-x" aria-hidden="true">×</span>') + (g.logoName ? '<span class="up-logo-name" aria-hidden="true">' + esc(g.event) + '</span>' : '') + '</span>' : esc(name)) +
             '</span><span class="up-where">' + esc(where) + '</span></span>';
-          return g.url && !g.private && !g._past
+          return g.url && !g.private
             ? '<li><a class="up-row" href="' + esc(g.url) + '" target="_blank" rel="noopener noreferrer">' + inner +
               '<span class="up-go hv-ar hv-ne" aria-hidden="true">↗</span><span class="sr-only"> (' + esc(T.info) + ', ' + esc(T.nt) + ')</span></a></li>'
             : '<li><div class="up-row">' + inner + '</div></li>';
@@ -916,61 +905,8 @@
           ul.classList.add('up-cols'); ul.style.setProperty('--rows', half);
           if (ul.children[half]) ul.children[half].classList.add('up-c2');
         };
-        /* past gigs: proof of where I play, so they live at the end of "Where I've Played" (#gigs), behind a button,
-           as plain names without links. Grouped per year (newest year first, each year in date order), each year a short list that lines up with
-           the three columns above (two on tablets, one on phones), read left to right, row by row. They show even when no
-           upcoming gig is public. */
-        var gigsWrap = document.querySelector('#gigs .d-where-div');
-        if (past.length && gigsWrap) {
-          var rg = document.createElement('div');
-          rg.className = 'rg';
-          var panel = document.createElement('div');
-          panel.className = 'rg-panel'; panel.id = 'recent-gigs'; panel.hidden = true;
-          panel.setAttribute('role', 'region'); panel.setAttribute('aria-labelledby', 'recent-gigs-toggle');
-          var years = [];
-          past.forEach(function (g) { var y = g.date.slice(0, 4); if (!years.length || years[years.length - 1].y !== y) years.push({ y: y, gigs: [] }); years[years.length - 1].gigs.push(g); });
-          /* one row of years as an index (newest first), then the chosen year's gigs underneath: the row stays put,
-             only the list below changes. The most recent year is chosen when the panel opens. */
-          var yearLabel = { en: 'Year', nl: 'Jaar', it: 'Anno' }[lang] || 'Year';
-          /* rows of equal length, never a short last row: at most 6 years per row on phones, 9 on tablets, 12 on wide screens */
-          var even = function (max) { return Math.ceil(years.length / Math.ceil(years.length / max)); };
-          panel.innerHTML = '<div class="rg-years" role="group" aria-label="' + yearLabel + '" style="--yc6:' + even(6) + ';--yc9:' + even(9) + ';--yc12:' + even(12) + '">' +
-            years.map(function (yr, i) {
-              return '<button type="button" class="rg-year-btn" aria-pressed="' + (i ? 'false' : 'true') + '" aria-controls="rg-list-' + yr.y + '">' + yr.y + '</button>';
-            }).join('') + '</div>' +
-            years.map(function (yr, i) {
-              prevYear = yr.y; /* the chosen year says it, so no year under the month */
-              return '<ul class="up-list up-past rg-list" id="rg-list-' + yr.y + '" aria-label="' + yr.y + '"' + (i ? ' hidden' : '') +
-                '>' +
-                yr.gigs.map(function (g) { g._past = true; return row(g); }).join('') + '</ul>';
-            }).join('');
-          var yearBtns = panel.querySelectorAll('.rg-year-btn');
-          [].forEach.call(yearBtns, function (btn) {
-            btn.addEventListener('click', function () {
-              [].forEach.call(yearBtns, function (b) {
-                var on = b === btn;
-                b.setAttribute('aria-pressed', String(on));
-                document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
-              });
-            });
-          });
-          var hd = document.createElement('h3');
-          hd.className = 'rg-h';
-          var pb = document.createElement('button');
-          pb.type = 'button'; pb.className = 'up-past-toggle'; pb.id = 'recent-gigs-toggle';
-          pb.setAttribute('aria-expanded', 'false'); pb.setAttribute('aria-controls', 'recent-gigs');
-          pb.innerHTML = esc(T.recent) + '<span class="up-past-ar hv-ar hv-d" aria-hidden="true">↓</span>';
-          pb.addEventListener('click', function () {
-            var open = panel.hidden;
-            panel.hidden = !open; pb.setAttribute('aria-expanded', String(open));
-          });
-          hd.appendChild(pb);
-          rg.appendChild(hd); rg.appendChild(panel);
-          gigsWrap.appendChild(rg);
-        }
         if (!list.length) return;
         var first = list.slice(0, 8), rest = list.slice(8);
-        prevYear = String(thisYear); /* the past list above has moved the year on; upcoming starts from this year */
         upList.innerHTML = build(first);
         cols(upList);
         /* the list control (All Upcoming Dates, phones only) sits under the list */
