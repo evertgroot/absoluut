@@ -44,7 +44,7 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 - On mobile, never leave one word alone on the last line of a heading: keep the last two words together with `&nbsp;`.
 - No promises about reply time in form texts.
 - Reviews on the DJ page are quotes: never edit them.
-- Kaspersky and Ferry van der Nat may appear under brand events. In "Gigs per year" the Kaspersky event shows as "Private event", without the name.
+- Kaspersky and Ferry van der Nat may appear under brand events. Past gigs are no longer listed on the site (they live in Gigvert); the DJ page shows upcoming gigs only.
 
 ## SEO rules
 
