@@ -100,8 +100,8 @@
     }
     if (suggest && !stored) {
       var copy = {
-        nl: ['Deze website is ook beschikbaar in het Nederlands.', 'Bekijk in het Nederlands →'],
-        it: ['Questo sito è disponibile anche in italiano.', 'Vai alla versione italiana →']
+        nl: ['Deze website is ook beschikbaar in het Nederlands.', 'Bekijk →'],
+        it: ['Questo sito è disponibile anche in italiano.', 'Vai →']
       }[suggest];
       document.getElementById('lang-banner-text').textContent = copy[0];
       var bannerLink = document.getElementById('lang-banner-link');
