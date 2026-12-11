@@ -100,8 +100,8 @@
     }
     if (suggest && !stored) {
       var copy = {
-        nl: ['Deze website is ook beschikbaar in het Nederlands.', 'Bekijk in het Nederlands →'],
-        it: ['Questo sito è disponibile anche in italiano.', 'Vai alla versione italiana →']
+        nl: ['Deze website is ook beschikbaar in het Nederlands.', 'Bekijk →'],
+        it: ['Questo sito è disponibile anche in italiano.', 'Vai →']
       }[suggest];
       document.getElementById('lang-banner-text').textContent = copy[0];
       var bannerLink = document.getElementById('lang-banner-link');
@@ -113,8 +113,20 @@
         try { localStorage.setItem('imgroot-lang', suggest); } catch (e) {}
       });
       banner.hidden = false;
+      /* the top bar is fixed at the top of the screen: while the banner shows, the bar sits right under it and
+         moves up with it as the page scrolls, so the banner never covers the site switch or the menu */
+      var bar = document.querySelector('header');
+      var place = function () {
+        if (!bar) return;
+        if (banner.hidden) bar.style.removeProperty('top');
+        else bar.style.setProperty('top', Math.max(0, banner.offsetHeight - window.scrollY) + 'px', 'important'); /* beats the solid bar's top:0 */
+      };
+      place();
+      window.addEventListener('scroll', place, { passive: true });
+      window.addEventListener('resize', place);
       document.getElementById('lang-banner-close').addEventListener('click', function () {
         banner.hidden = true;
+        place();
         try { localStorage.setItem('imgroot-lang', 'en'); } catch (e) {}
       });
     }
