@@ -1,7 +1,7 @@
 name: Update gigs from Bizvert
 
 # Every hour: copy the gigs Evert marked "Op website" in Bizvert into assets/bizvert-gigs.json.
-# The DJ page shows them next to assets/gigs.json (the older gigs and anything added by hand).
+# The DJ page shows them next to assets/gigs.json (upcoming gigs added by hand and drafts; past gigs live in Gigvert).
 
 on:
   schedule:
