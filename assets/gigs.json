@@ -170,7 +170,7 @@
   {"date": "2022-04-02", "event": "3xNYX", "venue": "Club NYX", "city": "Amsterdam"},
   {"date": "2022-07-14", "event": "Private event", "venue": "Omnia Personal Training", "city": "Amsterdam", "private": "event"},
   {"date": "2022-09-17", "event": "Club NYX", "venue": "", "city": "Amsterdam"},
-  {"date": "2022-12-09", "event": "Kalinichta", "venue": "", "city": ""},
+  {"date": "2022-12-09", "event": "Kalinichta", "venue": "Noorderlicht", "city": "Amsterdam"},
   {"date": "2022-12-10", "event": "WOODPOP", "venue": "Plein Publiek", "city": "Brussels"},
   {"date": "2023-01-21", "event": "3xNYX", "venue": "Club NYX", "city": "Amsterdam"},
   {"date": "2023-01-27", "event": "BOPS", "venue": "The Other Side", "city": "Amsterdam"},
