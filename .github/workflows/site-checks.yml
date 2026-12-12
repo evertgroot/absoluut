@@ -1,0 +1,23 @@
+name: Check the site
+
+# On every pull request: checks cache-busting hashes, canonical and hreflang tags, title and description
+# lengths, the sitemap, that every page exists in EN, NL and IT, and that the JSON data files can be read.
+# See scripts/check_site.py for the details. A red check means: fix it before merging.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - name: Check the site
+        run: python scripts/check_site.py
