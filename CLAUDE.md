@@ -1,6 +1,6 @@
 # imgroot.nl: how this repository works
 
-The personal website of Evert Groot (content strategist, creator, DJ as Absoluut, co-founder of BOPS). Static HTML/CSS in English, Dutch and Italian, hosted on GitHub Pages at imgroot.nl. Read the two content handbooks (linked under Site facts) for audience, positioning and tone before changing copy or layout.
+The personal website of Evert Groot (content strategist, creator, DJ as Absoluut, co-founder of BOPS). Static HTML/CSS in English, Dutch and Italian, hosted on GitHub Pages at imgroot.nl. Read the copy skills (listed under Site facts) for audience, positioning and tone before changing copy or layout.
 
 ## Talking to Evert
 
@@ -32,7 +32,7 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 - Two identities on one site: **Evert Groot** (homepage, near-black with turquoise `#7bd6e0`) and **Absoluut** (DJ page and press kit, aubergine with red `#c8193a` and pink `#ff9fb2`).
 - Fonts: Baloo Bhai 2 (headings) and Manrope (body), self-hosted. Forms go through Web3Forms. Analytics: GoatCounter, no cookies.
 - `78635e156c1fe36844998bc803d08a77.txt` is the IndexNow key. It is meant to be public.
-- Positioning, tone of voice and copy rules for the homepage and cases: the Evert Groot Content Handbook (https://claude.ai/artifact/Guvon52fMBG6UcXKhkTBBm). DJ page, press kit, facts and bios: the Absoluut Content Handbook (https://claude.ai/artifact/WH8Ja4kU6kBCrP8oicC27o).
+- Positioning, tone of voice and copy rules for the homepage and cases: the Claude skills evert-groot-voice and evert-writing-style. DJ page, press kit, facts and bios: absoluut-brand-site and absoluut-voice. The two Content Handbook artifacts were retired in November 2026 and are archives only.
 
 ## Copy rules
 
