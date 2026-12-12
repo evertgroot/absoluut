@@ -831,8 +831,8 @@
     }[lang] || {};
     var upLoc = { en: 'en-US', nl: 'nl-NL', it: 'it-IT' }[lang] || 'en-US'; /* English dates in American style: Thu, Oct 29 */
     var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    /* Gigs come from two files: gigs.json (older gigs and anything added by hand) and bizvert-gigs.json (the gigs
-       Evert marked "Op website" in Bizvert, copied every hour by .github/workflows/update-bizvert-gigs.yml).
+    /* Gigs come from two files: gigs.json (drafts and extras added by hand) and bizvert-gigs.json (the gigs
+       Evert marked "Op website" in Bizvert, copied a few times a day by .github/workflows/update-bizvert-gigs.yml).
        A Bizvert gig on the same date as a gigs.json gig with the same name (or both private) replaces it, keeping its
        hand-made extras (logo, note). A gig without a logo gets one from gig-logos.json by organiser, then by event
        name. If the Bizvert file or the logo list can't be read, the page shows gigs.json alone. */
