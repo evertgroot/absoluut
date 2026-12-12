@@ -1,5 +1,8 @@
 name: Update next BOPS event
 
+# Once a day: reads The Other Side's agenda and saves the next BOPS night in assets/bops-event.json.
+# Scheduled for 05:15 UTC, but GitHub often starts scheduled runs hours late.
+
 on:
   schedule:
     - cron: "15 5 * * *"
@@ -7,18 +10,21 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   update-event:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
       - name: Read The Other Side agenda
         run: python scripts/update_bops_event.py
       - name: Save an updated event
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- assets/bops-event.json; then
             echo "The event is already up to date."
@@ -28,4 +34,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/bops-event.json
           git commit -m "Update next BOPS event"
+          # main may have moved on in the meantime (a merge or another workflow): catch up first
+          if ! git pull --rebase -q origin main; then
+            git rebase --abort
+            echo "main changed the event in the meantime; the next run takes over."
+            exit 0
+          fi
           git push
+          # a push from an Action doesn't always start a Pages build
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

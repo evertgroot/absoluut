@@ -4,6 +4,7 @@ name: Build press kit PDF
 # with headless Chrome, using the print styles in assets/css/press-kit.css.
 # Before printing it updates the "ZIP · size" labels on the press kit to the real size of the zips,
 # so a new photo or logo zip never shows an outdated size (on the page or in the PDF).
+# After printing it checks each PDF is one page, and keeps the saved PDFs when only the print date changed.
 on:
   push:
     branches: [main]
@@ -16,6 +17,7 @@ on:
       - "assets/img/rider-setup.webp"
       - "assets/press-kit/*.zip"
       - "scripts/update_zip_sizes.py"
+      - "scripts/check_press_kit_pdfs.py"
       - ".github/workflows/press-kit-pdf.yml"
   workflow_dispatch:
 
@@ -31,7 +33,7 @@ jobs:
   build-pdf:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Update the zip sizes on the press kit
         run: python3 scripts/update_zip_sizes.py
       - name: Serve the site locally
@@ -52,6 +54,8 @@ jobs:
             cp "assets/press-kit/Absoluut-Press-Kit-${lang^^}.pdf" "assets/press-kit/dj-absoluut-press-kit-$lang.pdf"
           done
           ls -la assets/press-kit
+      - name: Check the PDFs (one page each, keep the old ones when nothing changed)
+        run: python3 scripts/check_press_kit_pdfs.py
       - name: Save the PDFs and publish
         env:
           GH_TOKEN: ${{ github.token }}

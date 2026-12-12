@@ -1,6 +1,6 @@
 # imgroot.nl: how this repository works
 
-The personal website of Evert Groot (content strategist, creator, DJ as Absoluut, co-founder of BOPS). Static HTML/CSS in English, Dutch and Italian, hosted on GitHub Pages at imgroot.nl. Read `PRODUCT.md` for audience, positioning and design constraints before changing copy or layout.
+The personal website of Evert Groot (content strategist, creator, DJ as Absoluut, co-founder of BOPS). Static HTML/CSS in English, Dutch and Italian, hosted on GitHub Pages at imgroot.nl. Read the two content handbooks (linked under Site facts) for audience, positioning and tone before changing copy or layout.
 
 ## Talking to Evert
 
@@ -10,7 +10,7 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 
 1. Pull `main` first. A GitHub Action commits to `main` every day (see Automation), so a local copy is often behind.
 2. Make the change on a new branch. **Never push to `main`.**
-3. Push the branch and open a pull request with `gh`.
+3. Push the branch and open a pull request with `gh`. The "Check the site" check (`site-checks.yml`, `scripts/check_site.py`) must be green before asking for "merge". Run `python3 scripts/check_site.py` locally first.
 4. Before asking for approval, list every change as before / after: visible copy, page titles, meta and og descriptions, sitemap, structured data, workflows. A summary like "titles shortened" is not enough. Use a table (page | now | after) for repeated changes.
 5. Evert approves with "merge". Then run `gh pr merge N --merge`.
 6. If no Pages build starts for the merge commit within about 30 seconds, trigger one: `gh api -X POST repos/evertgroot/absoluut/pages/builds`. Merges sometimes don't start a build.
@@ -21,11 +21,11 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 - **No framework and no build step.** This is a hard constraint. Shared behavior lives in `assets/site.js`, styles in `assets/css/`, fonts are self-hosted in `assets/fonts/`.
 - **All three languages together.** English is at the root, Dutch under `/nl/`, Italian under `/it/`. A copy change in one language gets the matching change in the other two in the same PR, or a question to Evert. Rename a thing everywhere it appears: cards, case H1s, page titles, "Next case" links. Search all three languages for the old text before opening the PR.
 - **US English** for the English pages: American spelling, Title Case for titles, buttons and labels.
-- **Press kit PDF.** Any change to the press kit (`absoluut/press-kit/` and its `nl/` and `it/` versions), or a site-wide change that shows up in it (act name, URLs, titles, contact lines), needs the PDF checked. Print-only blocks (such as `pdf-name`, `pk-pdf-zip`, `pk-pdf-vid`, `pk-pdf-src`, `pk-pdf-rider-q`) are separate from the screen copy. Rebuild the EN, NL and IT PDFs locally (Chrome print, `assets/css/press-kit.css` print styles), check each is still one page, and commit them (`Absoluut-Press-Kit-EN/NL/IT.pdf` plus the old-name copies) in the same PR.
+- **Press kit PDF.** Any change to the press kit (`absoluut/press-kit/` and its `nl/` and `it/` versions), or a site-wide change that shows up in it (act name, URLs, titles, contact lines), needs the PDF checked. Print-only blocks (such as `pdf-name`, `pk-pdf-zip`, `pk-pdf-vid`, `pk-pdf-src`, `pk-pdf-rider-q`) are separate from the screen copy. Before merging, check the print preview of EN, NL and IT in Chrome (`assets/css/press-kit.css` print styles) and make sure each is still one page. Don't commit PDFs in the PR: after the merge `press-kit-pdf.yml` prints them, fails if a PDF is not one page, and only saves PDFs whose content changed (a reprint with only a new print date is thrown away).
 - **Old paths stay.** The DJ page is `/absoluut/`. `/dj/` and `/djabsoluut/` (and the older `dj.html`) are redirect stubs: keep them.
 - **Cache-busting.** CSS and JS are loaded with `?v=<first 8 characters of the file's md5>`. After changing a CSS or JS file, update that hash in every HTML file that loads it.
-- **Gigs from Bizvert.** New gigs are entered once in Bizvert's Boekingen (IM Groot Admin sheet). Bookings marked "Op website" are copied every hour by `update-bizvert-gigs.yml` (`scripts/update_bizvert_gigs.py`, feed URL in the workflow's `BIZVERT_GIGS_URL`) into `assets/bizvert-gigs.json`. Don't edit that file by hand. The DJ page merges it with `assets/gigs.json`: a Bizvert gig on the same date with the same name replaces the hand entry but keeps its logo and note. Logos come from `assets/gig-logos.json` by organiser, then event name, so a new logo is one line there plus the image. If the feed fails, the last good copy and gigs.json keep showing.
-- **Gigs** are listed in `assets/gigs.json` (fields `date`, `event`, `venue`, `city`, optional `url`, `show`, `logo`, `note`, `private` = `wedding` or `event`). New gigs go in as hidden drafts (`show: false`) until Evert says otherwise. The file holds upcoming gigs only: past gigs were removed on 11 Dec 2026 and live in Gigvert. Gig logos: trim empty space, make them white (site logos are CSS masks), save under `assets/img/`. On Evert's Mac the source files are in `~/Documents/Claude/* evert folder - logos for gigs/`.
+- **Gigs from Bizvert.** New gigs are entered once in Bizvert's Boekingen (IM Groot Admin sheet). Bookings marked "Op website" are copied by `update-bizvert-gigs.yml` (`scripts/update_bizvert_gigs.py`, feed URL in the workflow's `BIZVERT_GIGS_URL`) into `assets/bizvert-gigs.json`, upcoming gigs only (from yesterday on). It is scheduled every 15 minutes, but GitHub delays and skips scheduled runs, so in practice it runs a few times a day. To publish a gig right away, run the workflow by hand (Actions, "Update gigs from Bizvert", Run workflow), or send a `bizvert-gigs` repository_dispatch event. Don't edit that file by hand. The DJ page merges it with `assets/gigs.json`: a Bizvert gig on the same date with the same name replaces the hand entry but keeps its logo and note. Logos come from `assets/gig-logos.json` by organiser, then event name, so a new logo is one line there plus the image. If the feed fails, the last good copy and gigs.json keep showing.
+- **Hand-made gigs** are in `assets/gigs.json` (fields `date`, `event`, `venue`, `city`, optional `url`, `show`, `logo`, `note`, `organizer`, `private` = `wedding` or `event`). Use it for drafts that aren't in Bizvert yet, and for extras on a Bizvert gig (logo, note, organizer link). Drafts go in hidden (`show: false`) until Evert says otherwise; a matching Bizvert gig shows anyway. The file holds upcoming gigs only: past gigs were removed on 11 Dec 2026 and live in Gigvert. Gig logos: trim empty space, make them white (site logos are CSS masks), save under `assets/img/`. On Evert's Mac the source files are in `~/Documents/Claude/* evert folder - logos for gigs/`.
 
 ## Site facts
 
@@ -55,9 +55,11 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 
 ## Automation (GitHub Actions)
 
-- `update-bops-event.yml`: runs daily at 05:15 UTC, reads The Other Side's agenda (`scripts/update_bops_event.py`) and commits `assets/bops-event.json` to `main` as "Update next BOPS event". Don't edit that file by hand. The script owns it.
-- `press-kit-pdf.yml`: rebuilds the press kit PDFs after a press kit change is merged, commits them and requests a Pages build.
+- `update-bops-event.yml`: scheduled daily at 05:15 UTC (GitHub often starts it hours late), reads The Other Side's agenda (`scripts/update_bops_event.py`) and commits `assets/bops-event.json` to `main` as "Update next BOPS event" and requests a Pages build. Don't edit that file by hand. The script owns it.
+- `update-bizvert-gigs.yml`: copies upcoming Bizvert gigs into `assets/bizvert-gigs.json` (see Gigs from Bizvert).
+- `press-kit-pdf.yml`: after a press kit change is merged, updates the zip sizes, prints the PDFs, checks each is one page (`scripts/check_press_kit_pdfs.py`), commits only the PDFs that changed and requests a Pages build.
 - `sitemap-lastmod.yml` and `indexnow.yml`: keep `sitemap.xml` dates current and notify search engines.
+- `site-checks.yml`: runs `scripts/check_site.py` on every pull request (cache-busting hashes, canonical and hreflang, title and description lengths, sitemap, EN/NL/IT versions, JSON files).
 
 ## Checking a change (Mac session)
 
