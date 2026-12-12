@@ -1,16 +1,23 @@
 name: Update gigs from Bizvert
 
-# Every hour: copy the gigs Evert marked "Op website" in Bizvert into assets/bizvert-gigs.json.
-# The DJ page shows them next to assets/gigs.json (upcoming gigs added by hand and drafts; past gigs live in Gigvert).
+# Copies the upcoming gigs Evert marked "Op website" in Bizvert into assets/bizvert-gigs.json.
+# The DJ page shows them next to assets/gigs.json (hand-made drafts and extras such as logos and notes).
+# Scheduled every 15 minutes, but GitHub delays and skips scheduled runs, so in practice it runs a few
+# times a day. Bizvert can also start a run right away with a "bizvert-gigs" repository_dispatch event.
 
 on:
   schedule:
-    - cron: "40 * * * *"
+    - cron: "7,22,37,52 * * * *"
+  repository_dispatch:
+    types: [bizvert-gigs]
   workflow_dispatch:
 
 permissions:
   contents: write
   pages: write
+
+concurrency:
+  group: update-bizvert-gigs
 
 jobs:
   update-gigs:
@@ -18,8 +25,8 @@ jobs:
     env:
       BIZVERT_GIGS_URL: "https://script.google.com/macros/s/AKfycbwVtmfwi5dM6z6KcxjRQMjxwxvQgZMhT_EecikIzMYrHsD9PaH7HHTMIklfQUpE62Fq/exec?action=gigs"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
       - name: Read the Bizvert gig feed
@@ -36,6 +43,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/bizvert-gigs.json
           git commit -m "Update gigs from Bizvert"
+          # main may have moved on in the meantime (a merge or another workflow): catch up first
+          if ! git pull --rebase -q origin main; then
+            git rebase --abort
+            echo "main changed the gig list in the meantime; the next run takes over."
+            exit 0
+          fi
           git push
           # a push from an Action doesn't always start a Pages build
           gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
