@@ -59,7 +59,7 @@ Evert is not technical. Explain changes in plain English, without git jargon ("I
 - `update-bizvert-gigs.yml`: copies upcoming Bizvert gigs into `assets/bizvert-gigs.json` (see Gigs from Bizvert).
 - `press-kit-pdf.yml`: after a press kit change is merged, updates the zip sizes, prints the PDFs, checks each is one page (`scripts/check_press_kit_pdfs.py`), commits only the PDFs that changed and requests a Pages build.
 - `sitemap-lastmod.yml` and `indexnow.yml`: keep `sitemap.xml` dates current and notify search engines.
-- `site-checks.yml`: runs `scripts/check_site.py` on every pull request (cache-busting hashes, canonical and hreflang, title and description lengths, sitemap, EN/NL/IT versions, JSON files).
+- `site-checks.yml`: runs `scripts/check_site.py` on every pull request (cache-busting hashes, canonical and hreflang, title and description lengths, sitemap, EN/NL/IT versions, one H1 and at least 100 words of text in the raw HTML without JavaScript, JSON files).
 
 ## Checking a change (Mac session)
 

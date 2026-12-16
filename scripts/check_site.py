@@ -7,6 +7,8 @@
 - Page titles under 60 characters, meta descriptions at most 160.
 - Every page is in sitemap.xml, and every sitemap URL has a page.
 - Every English page has a Dutch (/nl/) and Italian (/it/) version.
+- Search engines and AI crawlers can read each page without running JavaScript: the raw HTML has
+  exactly one <h1> with text and at least MIN_WORDS words of visible body text (the title is checked above).
 - The JSON data files can be read.
 Redirect stubs (/dj/, /djabsoluut/, dj.html) and the 404 page are skipped where a rule doesn't apply to them.
 """
@@ -19,6 +21,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOST = "https://imgroot.nl/"
+MIN_WORDS = 100  # the shortest real page (a case) has about 175 words; a page built by JavaScript has under 30
 errors = []
 
 
@@ -86,7 +89,31 @@ for p, t in text.items():
             if not (ROOT / lang / rel).exists():
                 err(f"{rel}: no {lang.upper()} version at {lang}/{rel}")
 
-# 5. Data files
+# 5. Content in the raw HTML (no JavaScript)
+def visible_body(t):
+    m = re.search(r"<body\b[^>]*>(.*)</body>", t, re.S | re.I)
+    b = m.group(1) if m else ""
+    b = re.sub(r"<!--.*?-->", "", b, flags=re.S)
+    return re.sub(r"<(script|style|noscript|template|svg)\b.*?</\1>", "", b, flags=re.S | re.I)
+
+
+for p, t in text.items():
+    rel = p.relative_to(ROOT).as_posix()
+    if is_redirect[p]:
+        continue
+    body = visible_body(t)
+    h1s = [html.unescape(re.sub(r"<[^>]+>", "", h)).strip() for h in re.findall(r"<h1\b[^>]*>(.*?)</h1>", body, re.S | re.I)]
+    if len(h1s) != 1:
+        err(f"{rel}: has {len(h1s)} <h1> in the HTML, should be exactly 1")
+    elif not h1s[0]:
+        err(f"{rel}: the <h1> is empty in the HTML")
+    if rel == "404.html":
+        continue
+    words = len(re.findall(r"\w+", html.unescape(re.sub(r"<[^>]+>", " ", body))))
+    if words < MIN_WORDS:
+        err(f"{rel}: only {words} words of text in the HTML (at least {MIN_WORDS}); is the content built by JavaScript?")
+
+# 6. Data files
 for name in ("gigs.json", "bizvert-gigs.json", "gig-logos.json", "bops-event.json"):
     try:
         json.loads((ROOT / "assets" / name).read_text(encoding="utf-8"))
