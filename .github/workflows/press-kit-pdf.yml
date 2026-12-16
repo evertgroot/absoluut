@@ -5,6 +5,8 @@ name: Build press kit PDF
 # Before printing it updates the "ZIP · size" labels on the press kit to the real size of the zips,
 # so a new photo or logo zip never shows an outdated size (on the page or in the PDF).
 # After printing it checks each PDF is one page, and keeps the saved PDFs when only the print date changed.
+# Gigvert's Publish (Evert, 16-12-2026) starts it with a "press-kit" repository_dispatch: then it first copies the bios
+# from the sheet (scripts/update_press_kit_bio.py), and saves the pages and PDFs together, or nothing if a check fails.
 on:
   push:
     branches: [main]
@@ -20,6 +22,8 @@ on:
       - "scripts/check_press_kit_pdfs.py"
       - ".github/workflows/press-kit-pdf.yml"
   workflow_dispatch:
+  repository_dispatch:
+    types: [press-kit]
 
 permissions:
   contents: write
@@ -34,6 +38,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Copy the bios from Gigvert
+        if: github.event_name == 'repository_dispatch'
+        env:
+          PRESS_KIT_FEED_URL: ${{ secrets.PRESS_KIT_FEED_URL }}
+        run: python3 scripts/update_press_kit_bio.py
       - name: Update the zip sizes on the press kit
         run: python3 scripts/update_zip_sizes.py
       - name: Serve the site locally
@@ -67,7 +76,11 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Update press kit PDFs and zip sizes"
+          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+            git commit -m "Update press kit bio from Gigvert"
+          else
+            git commit -m "Update press kit PDFs and zip sizes"
+          fi
           # main may have moved on while the PDFs were printed (two merges in a row): catch up first.
           # If that newer commit also touched the press kit, its own run prints fresh PDFs, so this one stops.
           if ! git pull --rebase -q origin main; then
