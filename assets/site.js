@@ -769,8 +769,7 @@
         if (!ev.date || past) {
           labelEl.textContent = cardEl.getAttribute('data-none');
           dateEl.textContent = '';
-          ticketEl.hidden = true;
-          return;
+          return; /* the link to the BOPS website stays visible between editions */
         }
         var p = ev.date.split('-').map(Number);
         var d = new Date(p[0], p[1] - 1, p[2]);
@@ -796,7 +795,7 @@
           },
           image: ['https://imgroot.nl/assets/img/dj-absoluut-bops.jpg'],
           description: 'Queer pop party with house and disco twists in Amsterdam.',
-          organizer: { '@type': 'Organization', name: 'BOPS', url: 'https://www.instagram.com/bops.ams/' },
+          organizer: { '@type': 'Organization', name: 'BOPS', url: 'https://www.bops.amsterdam/' },
           performer: { '@type': 'Person', name: 'Absoluut', url: 'https://imgroot.nl/' },
           /* Only describe an offer when the price is known; a price-less offer triggers Search Console warnings */
           offers: (ev.ticketUrl && ev.price !== undefined) ? {
@@ -805,7 +804,7 @@
           } : undefined
         });
         document.head.appendChild(ld);
-        /* The button always points to the BOPS Linktree (set in the HTML) */
+        /* The button always points to the BOPS website (set in the HTML) */
         ticketEl.hidden = false;
       })
       .catch(function () {});
