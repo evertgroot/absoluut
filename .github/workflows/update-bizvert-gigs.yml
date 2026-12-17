@@ -23,7 +23,7 @@ jobs:
   update-gigs:
     runs-on: ubuntu-latest
     env:
-      BIZVERT_GIGS_URL: "https://script.google.com/macros/s/AKfycbwVtmfwi5dM6z6KcxjRQMjxwxvQgZMhT_EecikIzMYrHsD9PaH7HHTMIklfQUpE62Fq/exec?action=gigs"
+      BIZVERT_GIGS_URL: ${{ secrets.BIZVERT_GIGS_URL }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
