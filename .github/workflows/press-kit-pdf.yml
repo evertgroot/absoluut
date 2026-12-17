@@ -7,6 +7,8 @@ name: Build press kit PDF
 # After printing it checks each PDF is one page, and keeps the saved PDFs when only the print date changed.
 # Gigvert's Publish (Evert, 16-12-2026) starts it with a "press-kit" repository_dispatch: then it first copies the bios
 # from the sheet (scripts/update_press_kit_bio.py), and saves the pages and PDFs together, or nothing if a check fails.
+# Gigvert's Replace Photo (Evert, 17-12-2026) commits the new photo to assets/press-kit/incoming/, which starts this run:
+# scripts/replace_press_photo.py makes its sizes, swaps the tile on the three pages and rebuilds the photos ZIP first.
 on:
   push:
     branches: [main]
@@ -18,6 +20,8 @@ on:
       - "assets/css/base.css"
       - "assets/img/rider-setup.webp"
       - "assets/press-kit/*.zip"
+      - "assets/press-kit/incoming/**"
+      - "scripts/replace_press_photo.py"
       - "scripts/update_zip_sizes.py"
       - "scripts/check_press_kit_pdfs.py"
       - ".github/workflows/press-kit-pdf.yml"
@@ -31,7 +35,8 @@ permissions:
 
 concurrency:
   group: press-kit-pdf
-  cancel-in-progress: true
+  # A run is never stopped halfway: a replaced photo or a new bio must not be lost. A newer run waits its turn.
+  cancel-in-progress: false
 
 jobs:
   build-pdf:
@@ -43,6 +48,14 @@ jobs:
         env:
           PRESS_KIT_FEED_URL: ${{ secrets.PRESS_KIT_FEED_URL }}
         run: python3 scripts/update_press_kit_bio.py
+      - name: Put in photos replaced in Gigvert
+        run: |
+          if ls assets/press-kit/incoming/photo-*.json >/dev/null 2>&1; then
+            pip install --quiet pillow
+            python3 scripts/replace_press_photo.py
+          else
+            echo "No replaced photos waiting."
+          fi
       - name: Update the zip sizes on the press kit
         run: python3 scripts/update_zip_sizes.py
       - name: Serve the site locally
@@ -76,7 +89,9 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ "${{ github.event_name }}" = "repository_dispatch" ]; then
+          if git diff --cached --name-only | grep -q "^assets/press-kit/incoming/"; then
+            git commit -m "Replace press photo from Gigvert"
+          elif [ "${{ github.event_name }}" = "repository_dispatch" ]; then
             git commit -m "Update press kit bio from Gigvert"
           else
             git commit -m "Update press kit PDFs and zip sizes"
