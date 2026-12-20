@@ -6,6 +6,9 @@ from html import unescape
 from pathlib import Path
 import json
 import re
+import sys
+import time
+import urllib.error
 import urllib.request
 
 SOURCE = "https://the-other-side.nl/"
@@ -23,9 +26,30 @@ def text(fragment):
     return " ".join(unescape(re.sub(r"<[^>]+>", " ", fragment)).split())
 
 
-request = urllib.request.Request(SOURCE, headers={"User-Agent": "EvertGrootWebsite/1.0"})
-with urllib.request.urlopen(request, timeout=30) as response:
-    page = response.read().decode("utf-8", errors="replace")
+def fetch(url, waits=(10, 60)):
+    """Read the agenda, trying again after a short wait: The Other Side's site is sometimes down for a moment."""
+    request = urllib.request.Request(url, headers={"User-Agent": "EvertGrootWebsite/1.0"})
+    for wait in (*waits, None):
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                return response.read().decode("utf-8", errors="replace")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+            if wait is None:
+                raise
+            print(f"Could not read {url} ({error}); trying again in {wait}s.")
+            time.sleep(wait)
+
+
+try:
+    page = fetch(SOURCE)
+except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+    # Their site being down is not our problem: keep the last saved event and try again tomorrow.
+    # A 404 or other 4xx answer stays a failure, because that can mean the page moved.
+    if isinstance(error, urllib.error.HTTPError) and error.code < 500:
+        raise
+    print(f"::warning::The Other Side's site could not be reached ({error}). "
+          "Kept the last saved event; the next run tries again.")
+    sys.exit(0)
 
 today = date.today()
 events = []
