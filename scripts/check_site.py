@@ -114,7 +114,7 @@ for p, t in text.items():
         err(f"{rel}: only {words} words of text in the HTML (at least {MIN_WORDS}); is the content built by JavaScript?")
 
 # 6. Data files
-for name in ("gigs.json", "bizvert-gigs.json", "gig-logos.json", "bops-event.json"):
+for name in ("gigs.json", "bizvert-gigs.json", "gig-logos.json"):
     try:
         json.loads((ROOT / "assets" / name).read_text(encoding="utf-8"))
     except Exception as e:  # noqa: BLE001

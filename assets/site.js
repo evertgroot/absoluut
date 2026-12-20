@@ -1,6 +1,6 @@
 /* imgroot.nl — small site script
  * 1. Remembers the language a visitor picks (used by the redirect on the English homepage).
- * 2. Fills in the next BOPS event from assets/bops-event.json (updated daily by a GitHub Action).
+ * 2. Fills in the next BOPS night from the Gigvert gig list (assets/bizvert-gigs.json, copied by a GitHub Action).
  * 3. Sends the contact form through Web3Forms without leaving the page (with an email fallback on errors).
  */
 (function () {
@@ -752,23 +752,33 @@
     });
   });
 
-  /* 2. Next BOPS event */
+  /* 2. Next BOPS night: the first upcoming gig in Gigvert (marked "Op website") whose name starts with BOPS */
   var dateEl = document.getElementById('bops-date');
   var labelEl = document.getElementById('bops-label');
   var ticketEl = document.getElementById('bops-tickets');
   var cardEl = document.getElementById('bops-card');
   if (dateEl && ticketEl) {
-    fetch('/assets/bops-event.json', { cache: 'no-store' })
+    var showNone = function () {
+      labelEl.textContent = cardEl.getAttribute('data-none');
+      dateEl.textContent = '';
+    };
+    fetch('/assets/bizvert-gigs.json', { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-      .then(function (ev) {
+      .then(function (gigs) {
+        var g = (Array.isArray(gigs) ? gigs : []).filter(function (x) {
+          return x && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && /^BOPS\b/i.test(x.event || '');
+        }).sort(function (a, b) { return a.date < b.date ? -1 : 1; }).filter(function (x) {
+          var q = x.date.split('-').map(Number);
+          return new Date(q[0], q[1] - 1, q[2] + 1) > new Date(); /* still upcoming until the night after the party */
+        })[0];
+        var ev = g ? { date: g.date, title: 'BOPS', venue: g.venue, city: g.city } : {};
         var past = false;
         if (ev.date) {
           var q = ev.date.split('-').map(Number);
           past = new Date(q[0], q[1] - 1, q[2] + 1) <= new Date(); /* the night after the party has passed */
         }
         if (!ev.date || past) {
-          labelEl.textContent = cardEl.getAttribute('data-none');
-          dateEl.textContent = '';
+          showNone();
           return; /* the link to the BOPS website stays visible between editions */
         }
         var p = ev.date.split('-').map(Number);
@@ -790,8 +800,10 @@
           eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
           location: {
             '@type': 'Place',
-            name: 'The Other Side',
-            address: { '@type': 'PostalAddress', streetAddress: 'Rigakade 10', addressLocality: 'Amsterdam', addressCountry: 'NL' }
+            name: ev.venue || 'The Other Side',
+            address: (!ev.venue || ev.venue === 'The Other Side')
+              ? { '@type': 'PostalAddress', streetAddress: 'Rigakade 10', addressLocality: 'Amsterdam', addressCountry: 'NL' }
+              : { '@type': 'PostalAddress', addressLocality: ev.city || 'Amsterdam' }
           },
           image: ['https://imgroot.nl/assets/img/dj-absoluut-bops.jpg'],
           description: 'Queer pop party with house and disco twists in Amsterdam.',
@@ -807,7 +819,7 @@
         /* The button always points to the BOPS website (set in the HTML) */
         ticketEl.hidden = false;
       })
-      .catch(function () {});
+      .catch(showNone); /* never leave the date that is written in the HTML standing */
   }
 
   /* 2b. DJ page: upcoming gigs from /assets/gigs.json.
