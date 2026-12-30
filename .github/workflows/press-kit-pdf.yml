@@ -8,7 +8,9 @@ name: Build press kit PDF
 # Gigvert's Publish (Evert, 16-12-2026) starts it with a "press-kit" repository_dispatch: then it first copies the bios
 # from the sheet (scripts/update_press_kit_bio.py), and saves the pages and PDFs together, or nothing if a check fails.
 # Gigvert's Replace Photo (Evert, 17-12-2026) commits the new photo to assets/press-kit/incoming/, which starts this run:
-# scripts/replace_press_photo.py makes its sizes, swaps the tile on the three pages and rebuilds the photos ZIP first.
+# scripts/replace_press_photo.py makes its sizes, swaps it on the three pages and rebuilds the photos ZIP first.
+# scripts/build_press_kit.sh does the work, always from the newest main: when main changes the press kit while the PDFs
+# print (a photo and a bio right after each other, 29-12-2026), it starts again instead of giving up.
 on:
   push:
     branches: [main]
@@ -22,6 +24,7 @@ on:
       - "assets/press-kit/*.zip"
       - "assets/press-kit/incoming/**"
       - "scripts/replace_press_photo.py"
+      - "scripts/build_press_kit.sh"
       - "scripts/update_zip_sizes.py"
       - "scripts/check_press_kit_pdfs.py"
       - ".github/workflows/press-kit-pdf.yml"
@@ -41,68 +44,15 @@ concurrency:
 jobs:
   build-pdf:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - name: Copy the bios from Gigvert
-        if: github.event_name == 'repository_dispatch'
+        with:
+          # All commits, files only when asked for: Use Previous Photo takes the old photo from its commit.
+          fetch-depth: 0
+          filter: blob:none
+      - name: Build the press kit and publish
         env:
           PRESS_KIT_FEED_URL: ${{ secrets.PRESS_KIT_FEED_URL }}
-        run: python3 scripts/update_press_kit_bio.py
-      - name: Put in photos replaced in Gigvert
-        run: |
-          if ls assets/press-kit/incoming/photo-*.json >/dev/null 2>&1; then
-            pip install --quiet pillow
-            python3 scripts/replace_press_photo.py
-          else
-            echo "No replaced photos waiting."
-          fi
-      - name: Update the zip sizes on the press kit
-        run: python3 scripts/update_zip_sizes.py
-      - name: Serve the site locally
-        run: |
-          python3 -m http.server 8000 --bind 127.0.0.1 >/dev/null 2>&1 &
-          sleep 2
-      - name: Print the press kit to PDF
-        run: |
-          mkdir -p assets/press-kit
-          for lang in en nl it; do
-            path="/absoluut/press-kit/"
-            [ "$lang" != "en" ] && path="/$lang/absoluut/press-kit/"
-            timeout 120 google-chrome --headless=new --no-sandbox --disable-gpu --no-pdf-header-footer \
-              --run-all-compositor-stages-before-draw --window-size=1280,6000 --virtual-time-budget=8000 \
-              --print-to-pdf="assets/press-kit/Absoluut-Press-Kit-${lang^^}.pdf" "http://127.0.0.1:8000$path" || true
-            test -s "assets/press-kit/Absoluut-Press-Kit-${lang^^}.pdf"
-            # the old file name stays as a copy, so links that were already shared keep working
-            cp "assets/press-kit/Absoluut-Press-Kit-${lang^^}.pdf" "assets/press-kit/dj-absoluut-press-kit-$lang.pdf"
-          done
-          ls -la assets/press-kit
-      - name: Check the PDFs (one page each, keep the old ones when nothing changed)
-        run: python3 scripts/check_press_kit_pdfs.py
-      - name: Save the PDFs and publish
-        env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          git add assets/press-kit absoluut/press-kit nl/absoluut/press-kit it/absoluut/press-kit
-          if git diff --cached --quiet; then
-            echo "The PDFs and zip sizes did not change."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if git diff --cached --name-only | grep -q "^assets/press-kit/incoming/"; then
-            git commit -m "Replace press photo from Gigvert"
-          elif [ "${{ github.event_name }}" = "repository_dispatch" ]; then
-            git commit -m "Update press kit bio from Gigvert"
-          else
-            git commit -m "Update press kit PDFs and zip sizes"
-          fi
-          # main may have moved on while the PDFs were printed (two merges in a row): catch up first.
-          # If that newer commit also touched the press kit, its own run prints fresh PDFs, so this one stops.
-          if ! git pull --rebase -q origin main; then
-            git rebase --abort
-            echo "main changed the press kit in the meantime; the run for that commit takes over."
-            exit 0
-          fi
-          git push
-          # pushes made by this workflow do not start a Pages build on their own
-          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        run: bash scripts/build_press_kit.sh
